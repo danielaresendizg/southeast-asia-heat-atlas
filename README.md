@@ -4,7 +4,7 @@ An interactive map atlas of heat in the 844 urban centres of Southeast Asia. It 
 
 **Live site** https://danielaresendizg.github.io/southeast-asia-heat-atlas/
 
-The atlas opens with the days of strong heat stress per year. One layer at a time colours the points, and the layer is chosen from the left rail. The layers are grouped as heat, climate, people, urban form, risk and country context. A click on a city opens its profile on the right. The buttons at the top keep all cities, only those above one million people, or only those that share the climate class of Singapore.
+The atlas opens with the days of strong heat stress per year. One layer at a time colours the points, and the layer is chosen from the left rail. The layers are grouped as heat, climate, people, urban form, risk and country context. A click on a city opens its profile on the right. The buttons at the top keep only the cities above one million people, only those that share the climate class of Singapore, or both at the same time.
 
 ## What is in the repo
 

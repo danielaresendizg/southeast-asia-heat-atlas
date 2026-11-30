@@ -198,7 +198,7 @@ const L=META.lancet;
 const LAYERS=[
  {id:'days',g:'Heat',label:'Days per year with strong heat stress, 2020s',note:'Days with a daily maximum UTCI above 32 °C. Average of the decade.',val:c=>c.D[5],br:[250,300,330],cl:['Under 250 days','250 to 299','300 to 329','330 or more'],tip:v=>v+' days a year'},
  {id:'ddays',g:'Heat',label:'Change in those days since the 1970s',note:'Difference between the 2020s and the 1970s averages.',val:c=>c.dDays,br:[10,20,30],hollow:'No change or fewer days',cl:['1 to 9 more days','10 to 19 more','20 to 29 more','30 or more'],tip:v=>sgn(v)+' days since the 1970s'},
- {id:'clim',g:'Climate',label:'Köppen-Geiger climate class',note:'Tropical classes ordered by the length of the dry season. Singapore is Af.',val:c=>({Aw:1,Am:2,Af:3})[c.K]||null,br:[2,3],cl:['Aw, dry winter','Am, monsoon','Af, no dry season'],colors:[BLUES[0],BLUES[2],BLUES[3]],none:'Other classes',tip:(v,c)=>'Climate '+(c.K||'not classified')},
+ {id:'clim',g:'Climate',cat:true,label:'Köppen-Geiger climate class',note:'Class that covers most of each urban centre. Singapore is Af.',val:c=>{const v=({Af:0,Am:1,Aw:2,Cwa:3})[c.K];return v===undefined?null:v;},br:[1,2,3],cl:['Af, tropical rainforest','Am, tropical monsoon','Aw, tropical savanna','Cwa, subtropical, dry winter'],colors:['#0000ff','#00b894','#f64815','#b05ad6'],none:'Other classes',tip:(v,c)=>'Climate '+(c.K||'not classified')},
  {id:'grow',g:'People',label:'Population change, 2000 to 2025',note:'Population inside the urban centre, from the GHS database.',val:c=>c.grow,br:[25,50,100],hollow:'Decline or no change',cl:['Up to 24%','25 to 49%','50 to 99%','100% or more'],tip:v=>sgn(v)+'% since 2000'},
  {id:'un',g:'People',label:'Projected population change, 2025 to 2050',note:'UN World Urbanization Prospects 2025.',val:c=>c.un,br:[10,25,50],hollow:'Decline or no change',none:'Not in the UN list',cl:['Up to 9%','10 to 24%','25 to 49%','50% or more'],tip:v=>sgn(v)+'% to 2050'},
  {id:'green',g:'Urban form',label:'Loss of greenness, 2000 to 2025',note:'Change in the mean greenness index of the urban centre.',val:c=>c.gloss,br:[0.02,0.04,0.06],hollow:'Gain or no change',cl:['Loss under 0.02','0.02 to 0.039','0.04 to 0.059','0.06 or more'],tip:v=>'Greenness '+sgn(-v,3)},
@@ -250,20 +250,22 @@ order.forEach(c=>{c.el=el('circle',{class:'city',cx:f1(c.px),cy:f1(c.py)},gCity)
 const selRing=el('circle',{class:'sel'},gSel),pulse=el('circle',{class:'pulse'},gSel);selRing.style.display=pulse.style.display='none';
 
 /* state */
-let layer=LAYERS[0],filter='all',selected=null,k=1,tx=0,ty=0;
-const pass=c=>filter==='all'||(filter==='big'&&c.pop>=1000)||(filter==='af'&&c.K==='Af');
+let layer=LAYERS[0],selected=null,k=1,tx=0,ty=0;
+const flt={big:false,af:false};
+const pass=c=>(!flt.big||c.pop>=1000)&&(!flt.af||c.K==='Af');
+function segs(){document.querySelectorAll('.seg[data-f]').forEach(x=>{const f=x.dataset.f;x.setAttribute('aria-pressed',f==='all'?(!flt.big&&!flt.af):flt[f]);});}
 const labMin=()=>k<1.7?4000:k<3?1500:k<6?600:k<12?200:0;
 
 function paint(){
   SEA.forEach(a=>{const p=landEls[a];if(!p)return;if(layer.country){const v=layer.cval(a);p.style.fill=v==null?'':BLUES[cls(v,layer.br)];}else p.style.fill='';});
   order.forEach(c=>{
-    const e=c.el;c.shown=pass(c);e.style.display=c.shown?'':'none';
+    const e=c.el;c.shown=pass(c);e.style.display=c.shown?'':'none';e.style.stroke='';e.style.strokeWidth='';
     if(!c.shown){c.kind='off';return;}
     const s=style(layer,c);c.kind=s.k;
     if(s.k==='none'){e.setAttribute('class','city none');e.style.fill='';}
     else if(s.k==='hollow'){e.setAttribute('class','city hollow');e.style.fill='';}
     else if(s.k==='dot'){e.setAttribute('class','city dot');e.style.fill='';}
-    else{e.setAttribute('class','city');e.style.fill=s.fill;}
+    else{e.setAttribute('class','city');e.style.fill=s.fill;e.style.stroke=layer.cat?'#fff':'';e.style.strokeWidth=layer.cat?'1':'';}
   });
   size();legend();
 }
@@ -336,7 +338,7 @@ function legend(){
   if(layer.country){layer.cl.forEach((t,i)=>{const n=SEA.filter(a=>{const v=layer.cval(a);return v!=null&&cls(v,layer.br)===i;}).length;h+='<div class="row"><i class="sw sq" style="background:'+cols[i]+'"></i><span>'+esc(t)+'</span><span class="n">'+n+'</span></div>';});
     h+='</div><p style="margin-top:8px">Countries are coloured. Black points are urban centres.</p>';}
   else{const cnt=x=>vis.filter(c=>c.kind===x).length;
-    layer.cl.forEach((t,i)=>{h+='<div class="row"><i class="sw" style="background:'+cols[i]+'"></i><span>'+esc(t)+'</span><span class="n">'+cnt('c'+i)+'</span></div>';});
+    layer.cl.forEach((t,i)=>{h+='<div class="row"><i class="sw" style="background:'+cols[i]+(layer.cat?';border-color:'+cols[i]:'')+'"></i><span>'+esc(t)+'</span><span class="n">'+cnt('c'+i)+'</span></div>';});
     if(layer.hollow)h+='<div class="row"><i class="sw hollow"></i><span>'+esc(layer.hollow)+'</span><span class="n">'+cnt('hollow')+'</span></div>';
     if(layer.none)h+='<div class="row"><i class="sw none"></i><span>'+esc(layer.none)+'</span><span class="n">'+cnt('none')+'</span></div>';
     h+='</div>';}
@@ -346,10 +348,10 @@ function legend(){
 }
 
 /* filters and search */
-document.querySelectorAll('.seg[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('.seg[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));paint();});
+document.querySelectorAll('.seg[data-f]').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='all'){flt.big=false;flt.af=false;}else flt[f]=!flt[f];segs();paint();});
 const byLabel=new Map();
 $('#names').innerHTML=CITIES.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(c=>{const lab=c.n+', '+META.countries[c.k];const key=byLabel.has(lab)?lab+' ('+c.i+')':lab;byLabel.set(key,c);return'<option value="'+esc(key)+'">';}).join('');
-$('#search').addEventListener('change',e=>{const c=byLabel.get(e.target.value)||CITIES.find(x=>x.n.toLowerCase()===e.target.value.trim().toLowerCase());if(c){if(!pass(c)){filter='all';document.querySelectorAll('.seg[data-f]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='all'));paint();}select(c,true);e.target.value='';}});
+$('#search').addEventListener('change',e=>{const c=byLabel.get(e.target.value)||CITIES.find(x=>x.n.toLowerCase()===e.target.value.trim().toLowerCase());if(c){if(!pass(c)){flt.big=false;flt.af=false;segs();paint();}select(c,true);e.target.value='';}});
 
 /* selection and profile */
 function select(c,fly){selected=c;$('#main').classList.add('has-profile');$('#profile').hidden=false;profile(c);
@@ -409,7 +411,7 @@ function profile(c){
 /* optional deep link, for example #layer=ddays&city=5472 */
 const hp=new URLSearchParams(location.hash.slice(1));
 if(hp.get('layer')){const l=LAYERS.find(x=>x.id===hp.get('layer'));if(l){layer=l;const r=document.querySelector('input[name=layer][value="'+l.id+'"]');if(r)r.checked=true;marks();}}
-if(hp.get('filter')&&['all','big','af'].indexOf(hp.get('filter'))>=0){filter=hp.get('filter');document.querySelectorAll('.seg[data-f]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===filter));}
+if(hp.get('filter')){hp.get('filter').split(',').forEach(f=>{if(f==='big'||f==='af')flt[f]=true;});segs();}
 paint();view();
 if(hp.get('city')){const c=CITIES.find(x=>String(x.i)===hp.get('city'));if(c)select(c,hp.get('zoom')==='1');}
 new ResizeObserver(()=>size()).observe($('#mapwrap'));
