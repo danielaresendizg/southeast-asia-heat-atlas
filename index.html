@@ -51,11 +51,19 @@ aside.profile{border-left:1px solid var(--line);padding:14px 16px 28px}
 .blk p{margin:4px 0 8px;font-size:12.5px}
 .leg{display:grid;gap:4px;margin:6px 0 2px}
 .leg .row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
-.leg .n{color:var(--muted)}
+.leg .n{color:var(--ink)}
 .sw{width:12px;height:12px;border-radius:50%;display:inline-block;justify-self:center;border:.8px solid #0000ff}
 .sw.sq{border-radius:0;width:14px;height:10px;border:0}
 .sw.hollow{background:#fff;border:1.5px solid #777}
 .sw.none{background:#b8b8b8;width:6px;height:6px;border:0}
+.sw.pop{background:rgba(0,0,255,.45)}
+.sw.built{background:#1a1a1a;border-color:#1a1a1a}
+.sw.rg{background:#fff;border:1.6px solid #1a1a1a}
+.sw.rgneg{background:#fff;border:1.4px dashed #777}
+.sw.gloss{background:#fff;border:2px solid #00a82d}
+.sw.ggain{background:rgba(0,168,45,.45);border:1px solid #00a82d}
+.hint{font-size:12px;margin:0 0 2px 8px}
+.lyr input[type=checkbox]{margin:3px 0 0;accent-color:var(--ink)}
 .sizes{display:flex;align-items:flex-end;gap:14px;margin-top:10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
 .sizes div{display:flex;flex-direction:column;align-items:center;gap:4px}
 .sizes i{display:block;border-radius:50%;border:1px solid var(--ink)}
@@ -74,6 +82,14 @@ a{color:var(--ink)}
 .city.hollow{fill:#fff;stroke:#777;stroke-width:1.2}
 .city.none{fill:#b8b8b8;stroke:none}
 .city.dot{fill:#1a1a1a;stroke:#fff;stroke-width:.8}
+.city.m-pop{fill:#0000ff;fill-opacity:.45;stroke:#0000ff;stroke-width:.8}
+.city.m-built{fill:#1a1a1a;fill-opacity:.85;stroke:#fff;stroke-width:.8}
+.city.m-risk{fill:#0000ff;fill-opacity:.6;stroke:#0000ff;stroke-width:.8}
+.ring{fill:none;stroke:#1a1a1a;stroke-width:1.4;vector-effect:non-scaling-stroke;pointer-events:none}
+.ring.neg{stroke:#777;stroke-dasharray:3 2}
+.ring.sm{stroke-width:.7;stroke-opacity:.55}
+.ring.g-loss{stroke:#00a82d;stroke-width:1.8}
+.ring.g-gain{fill:#00a82d;fill-opacity:.45;stroke:#00a82d;stroke-width:1}
 .city.off{fill:#dcdcdc;stroke:none}
 .lab{font-family:var(--font);fill:var(--ink);font-weight:400;paint-order:stroke;stroke:#fff;stroke-linejoin:round;pointer-events:none}
 .sel{fill:none;stroke:var(--ink);vector-effect:non-scaling-stroke;stroke-width:1.6;pointer-events:none}
@@ -189,6 +205,9 @@ CITIES.forEach(c=>{
   c.gloss=(g0!=null&&g1!=null)?g0-g1:null;
   c.built=pct(c.B[iP(2000)],c.B[iP(2025)]);
   c.pd=c.pop*c.D[5]/1000;
+  c.dA=(c.P[iP(2000)]!=null&&c.pop!=null)?c.pop-c.P[iP(2000)]:null;
+  c.dB=(c.u25!=null&&c.u50!=null)?c.u50-c.u25:null;
+  c.dBu=(c.B[iP(2000)]!=null&&c.B[iP(2025)]!=null)?c.B[iP(2025)]-c.B[iP(2000)]:null;
 });
 function rankBy(key){const s=CITIES.filter(c=>c[key]!=null).slice().sort((a,b)=>b[key]-a[key]);s.forEach((c,i)=>{c['r_'+key]=i+1;});}
 ['pop','pd'].forEach(rankBy);
@@ -200,19 +219,26 @@ const LAYERS=[
  {id:'days',g:'Heat',label:'Days per year with strong heat stress, 2020s',note:'Days with a daily maximum UTCI above 32 °C. Average of the decade. Blue for fewer days, orange for more.',val:c=>c.D[5],br:[200,250,300,330],cl:['Under 200 days','200 to 249','250 to 299','300 to 329','330 or more'],colors:HEAT,edges:HEATE,tip:v=>v+' days a year'},
  {id:'ddays',g:'Heat',label:'Change in those days since the 1970s',note:'Difference between the 2020s and the 1970s averages. Blue for fewer days, orange for more.',val:c=>c.dDays,br:[0,10,20,30],cl:['Fewer days','0 to 9 more days','10 to 19 more','20 to 29 more','30 or more'],colors:['#636eff','#ffe6da','#ffc2a3','#ff9466','#f64815'],edges:['#0000ff','#f64815','#f64815','#f64815','#f64815'],tip:v=>sgn(v)+' days since the 1970s'},
  {id:'clim',g:'Climate',cat:true,label:'Köppen-Geiger climate class',note:'Class that covers most of each urban centre. Singapore is Af.',val:c=>{const v=({Af:0,Am:1,Aw:2,Cwa:3})[c.K];return v===undefined?null:v;},br:[1,2,3],cl:['Af, tropical rainforest','Am, tropical monsoon','Aw, tropical savanna','Cwa, subtropical, dry winter'],colors:['#0000ff','#00b894','#f64815','#b05ad6'],none:'Other classes',tip:(v,c)=>'Climate '+(c.K||'not classified')},
- {id:'grow',g:'People',label:'Population change, 2000 to 2025',note:'Population inside the urban centre, from the GHS database.',val:c=>c.grow,br:[25,50,100],hollow:'Decline or no change',cl:['Up to 24%','25 to 49%','50 to 99%','100% or more'],tip:v=>sgn(v)+'% since 2000'},
- {id:'un',g:'People',label:'Projected population change, 2025 to 2050',note:'UN World Urbanization Prospects 2025.',val:c=>c.un,br:[10,25,50],hollow:'Decline or no change',none:'Not in the UN list',cl:['Up to 9%','10 to 24%','25 to 49%','50% or more'],tip:v=>sgn(v)+'% to 2050'},
- {id:'green',g:'Urban form',label:'Loss of greenness, 2000 to 2025',note:'Change in the mean greenness index of the urban centre.',val:c=>c.gloss,br:[0.02,0.04,0.06],hollow:'Gain or no change',cl:['Loss under 0.02','0.02 to 0.039','0.04 to 0.059','0.06 or more'],tip:v=>'Greenness '+sgn(-v,3)},
- {id:'built',g:'Urban form',label:'Growth of built-up surface, 2000 to 2025',note:'Change in total built-up surface inside the urban centre.',val:c=>c.built,br:[20,40,80],cl:['Under 20%','20 to 39%','40 to 79%','80% or more'],tip:v=>sgn(v)+'% built-up surface'},
- {id:'risk',g:'Risk',label:'Heat risk score, large cities',note:'Composite of hazard, vulnerability and lack of coping capacity. Fifteen cities have a score.',val:c=>c.o?c.o[3]:null,br:[0.55,0.62,0.69],none:'No score',cl:['Under 0.55','0.55 to 0.61','0.62 to 0.68','0.69 or more'],tip:(v,c)=>'Risk '+v.toFixed(2)+', rank '+c.o[4]+' of '+META.world.oxfordN},
+ {id:'risk',g:'Risk',size:true,label:'Heat risk score, large cities',note:'Composite of hazard, vulnerability and lack of coping capacity. Fifteen cities have a score.',val:c=>c.o?c.o[3]:null,none:'No score',rad:c=>24*Math.sqrt(c.o[3]),tip:(v,c)=>'Risk '+v.toFixed(2)+', rank '+c.o[4]+' of '+META.world.oxfordN},
  {id:'cext',g:'Country context',country:true,label:'Hours per year of extreme heat stress risk',note:'Hours per person in which brisk walking carries extreme risk. Average of 2016 to 2025, by country.',cval:k=>L[k]?L[k].ext:null,br:[250,500,750],cl:['Under 250 hours','250 to 499','500 to 749','750 or more'],ctip:v=>fmt(v)+' hours a year'},
  {id:'cwhl',g:'Country context',country:true,label:'Work hours lost to heat per worker',note:'Potential hours lost per worker per year. Average of 2016 to 2025, by country.',cval:k=>L[k]?L[k].whl:null,br:[150,250,350],cl:['Under 150 hours','150 to 249','250 to 349','350 or more'],ctip:v=>fmt(v)+' hours per worker'}
 ];
 const cls=(v,br)=>{let i=0;while(i<br.length&&v>=br[i])i++;return i;};
+/* continuous orange ramp for the country layers */
+const OR=[[255,236,224],[255,170,128],[246,72,21],[168,44,8]],ORT=[0,0.4,0.78,1];
+function ramp(t){t=Math.max(0,Math.min(1,t));let i=0;while(i<ORT.length-2&&t>ORT[i+1])i++;const u=(t-ORT[i])/(ORT[i+1]-ORT[i]),a=OR[i],b=OR[i+1];return'rgb('+a.map((x,j)=>Math.round(x+(b[j]-x)*u)).join(',')+')';}
+function cfill(l,k){const v=l.cval(k);if(v==null)return'';if(!l.dom){const vs=SEA.map(a=>l.cval(a)).filter(x=>x!=null);l.dom=[Math.min.apply(null,vs),Math.max.apply(null,vs)];}return ramp((v-l.dom[0])/((l.dom[1]-l.dom[0])||1));}
+/* size scales for the layers drawn by size */
+const RP=v=>Math.max(1.2,30*Math.sqrt(v/25000)),RB=v=>Math.max(1.2,26*Math.sqrt(v/200)),RG=d=>1.5+12*Math.sqrt(d/0.25);
+const RAIL=[{g:'Heat',items:['days','ddays']},{g:'Climate',items:['clim']},
+ {g:'People',mode:'people',checks:[['a','Population change, 2000 to 2025'],['b','Projected change, 2025 to 2050']]},
+ {g:'Urban form',mode:'form',checks:[['b','Built-up surface added, 2000 to 2025'],['g','Change in greenness, 2000 to 2025']]},
+ {g:'Risk',items:['risk']},{g:'Country context',items:['cext','cwhl']}];
 function style(layer,c){
   if(layer.country)return{k:'dot'};
   const v=layer.val(c);
   if(v==null)return{k:'none'};
+  if(layer.size)return{k:'sz'};
   if(layer.hollow&&v<=0)return{k:'hollow'};
   const i=cls(v,layer.br);return{k:'c'+i,fill:(layer.colors||BLUES)[i],edge:layer.edges?layer.edges[i]:null};
 }
@@ -235,7 +261,7 @@ const svg=$('#map'),NS='http://www.w3.org/2000/svg';
 svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('preserveAspectRatio','xMidYMid meet');
 const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
 const vp=el('g',{},svg);
-const gGrat=el('g',{},vp),gLand=el('g',{},vp),gSea=el('g',{},vp),gCity=el('g',{},vp),gSel=el('g',{},vp),gLab=el('g',{},vp);
+const gGrat=el('g',{},vp),gLand=el('g',{},vp),gSea=el('g',{},vp),gCity=el('g',{},vp),gRing=el('g',{},vp),gSel=el('g',{},vp),gLab=el('g',{},vp);
 (function(){let d='';
   for(let lon=60;lon<=170;lon+=10){for(let lat=-30;lat<=50;lat+=2){const p=proj(lon,lat);d+=(lat===-30?'M':'L')+f1(p[0])+' '+f1(p[1]);}}
   for(let lat=-30;lat<=50;lat+=10){for(let lon=60;lon<=170;lon+=2){const p=proj(lon,lat);d+=(lon===60?'M':'L')+f1(p[0])+' '+f1(p[1]);}}
@@ -247,44 +273,65 @@ LAND.forEach(f=>{const inside=SEA.indexOf(f.a)>=0;const p=el('path',{class:'land
 const R0=c=>1.5+24*Math.sqrt(c.pop/40545);
 CITIES.forEach(c=>{const p=proj(c.x,c.y);c.px=p[0];c.py=p[1];c.r0=R0(c);});
 const order=CITIES.slice().sort((a,b)=>b.pop-a.pop);
-order.forEach(c=>{c.el=el('circle',{class:'city',cx:f1(c.px),cy:f1(c.py)},gCity);c.lab=el('text',{class:'lab',x:0,y:0},gLab);c.lab.textContent=c.n;});
+order.forEach(c=>{c.el=el('circle',{class:'city',cx:f1(c.px),cy:f1(c.py)},gCity);c.ring=el('circle',{class:'ring',cx:f1(c.px),cy:f1(c.py)},gRing);c.ring.style.display='none';c.lab=el('text',{class:'lab',x:0,y:0},gLab);c.lab.textContent=c.n;});
 const selRing=el('circle',{class:'sel'},gSel),pulse=el('circle',{class:'pulse'},gSel);selRing.style.display=pulse.style.display='none';
 
 /* state */
-let layer=LAYERS[0],selected=null,k=1,tx=0,ty=0;
+let layer=LAYERS[0],selected=null,k=1,tx=0,ty=0,mode='layer';
+const chk={people:{a:false,b:false},form:{b:false,g:false}};
 const flt={big:false,af:false};
 const pass=c=>(!flt.big||c.pop>=1000)&&(!flt.af||c.K==='Af');
 function segs(){document.querySelectorAll('.seg[data-f]').forEach(x=>{const f=x.dataset.f;x.setAttribute('aria-pressed',f==='all'?(!flt.big&&!flt.af):flt[f]);});}
 const labMin=()=>k<1.7?4000:k<3?1500:k<6?600:k<12?200:0;
 
+function sizeMarks(c){
+  let main=null,ring=null;
+  if(mode==='people'){const on=chk.people,A=c.dA,B=c.dB;
+    if(on.a&&A!=null)main={r:RP(Math.abs(A)),cls:A>0?'city m-pop':'city hollow'};
+    if(on.b){const v=on.a?((A!=null&&B!=null)?A+B:null):B;if(v!=null)ring={r:RP(Math.abs(v)),cls:'ring'+(v<0?' neg':'')};}}
+  else{const on=chk.form;
+    if(on.b&&c.dBu!=null)main={r:RB(Math.abs(c.dBu)),cls:'city m-built'};
+    if(on.g&&c.gloss!=null)ring={r:RG(Math.abs(c.gloss)),cls:c.gloss>0?'ring g-loss':'ring g-gain'};}
+  return[main,ring];
+}
 function paint(){
-  SEA.forEach(a=>{const p=landEls[a];if(!p)return;if(layer.country){const v=layer.cval(a);p.style.fill=v==null?'':BLUES[cls(v,layer.br)];}else p.style.fill='';});
+  const lay=mode==='layer';
+  SEA.forEach(a=>{const p=landEls[a];if(!p)return;p.style.fill=(lay&&layer.country)?cfill(layer,a):'';});
   order.forEach(c=>{
-    const e=c.el;c.shown=pass(c);e.style.display=c.shown?'':'none';e.style.stroke='';e.style.strokeWidth='';
+    const e=c.el;c.shown=pass(c);e.style.display=c.shown?'':'none';e.style.stroke='';e.style.strokeWidth='';e.style.fill='';c.ring.style.display='none';c.rRing=0;c.rMain=0;
+    c.lab.textContent=c.n;
     if(!c.shown){c.kind='off';return;}
+    if(!lay){const mk=sizeMarks(c);c.kind='size';
+      if(mk[0]){e.setAttribute('class',mk[0].cls);c.rMain=mk[0].r;}else e.style.display='none';
+      if(mk[1]){c.ring.style.display='';c.ring.setAttribute('class',mk[1].cls+(mk[1].r<3.2?' sm':''));c.rRing=mk[1].r;}
+      return;}
     const s=style(layer,c);c.kind=s.k;
-    if(s.k==='none'){e.setAttribute('class','city none');e.style.fill='';}
-    else if(s.k==='hollow'){e.setAttribute('class','city hollow');e.style.fill='';}
-    else if(s.k==='dot'){e.setAttribute('class','city dot');e.style.fill='';}
+    if(s.k==='none'){e.setAttribute('class','city none');if(layer.size)e.style.display='none';}
+    else if(s.k==='hollow')e.setAttribute('class','city hollow');
+    else if(s.k==='dot')e.setAttribute('class','city dot');
+    else if(s.k==='sz'){e.setAttribute('class','city m-risk');c.lab.textContent=c.n+' '+layer.val(c).toFixed(2);}
     else{e.setAttribute('class','city');e.style.fill=s.fill;e.style.stroke=layer.cat?'#fff':(s.edge||'');e.style.strokeWidth=layer.cat?'1':'';}
   });
   size();legend();
 }
 function radius(c){
-  if(c.kind==='off')return 1.1;
-  if(c.kind==='none')return layer.id==='risk'?1.3:Math.max(1.3,c.r0*0.55);
+  if(c.kind==='off')return 0;
+  if(c.kind==='size')return c.rMain;
+  if(c.kind==='sz')return layer.rad(c);
+  if(c.kind==='none')return layer.size?0:Math.max(1.3,c.r0*0.55);
   if(c.kind==='dot')return Math.max(1.3,c.r0*0.5);
   return c.r0;
 }
 function size(){
-  const m=labMin();
-  order.forEach(c=>{const r=radius(c);c.r=r;c.el.setAttribute('r',f1(r/k*10)/10);
-    const show=c.shown&&(c.pop>=m||c===selected);
+  const m=labMin(),rk=mode==='layer'&&layer.size;
+  order.forEach(c=>{const rm=radius(c);c.r=Math.max(rm,c.rRing||0);c.el.setAttribute('r',f1(rm/k*10)/10);
+    if(c.rRing)c.ring.setAttribute('r',f1(c.rRing/k*10)/10);
+    const show=c.shown&&c.r>0&&((rk?c.kind==='sz':c.pop>=m)||c===selected);
     c.lab.style.display=show?'':'none';
-    if(show){c.lab.setAttribute('x',f1(c.px+(r+3)/k));c.lab.setAttribute('y',f1(c.py+3.5/k));c.lab.setAttribute('font-size',(11/k).toFixed(2));c.lab.setAttribute('stroke-width',(2.4/k).toFixed(2));}
+    if(show){c.lab.setAttribute('x',f1(c.px+(c.r+3)/k));c.lab.setAttribute('y',f1(c.py+3.5/k));c.lab.setAttribute('font-size',(11/k).toFixed(2));c.lab.setAttribute('stroke-width',(2.4/k).toFixed(2));}
   });
   gSea.querySelectorAll('text').forEach(t=>t.setAttribute('font-size',(11.5/Math.sqrt(k)).toFixed(2)));
-  if(selected){const r=(selected.r+3)/k;[selRing,pulse].forEach(e=>{e.style.display='';e.setAttribute('cx',f1(selected.px));e.setAttribute('cy',f1(selected.py));e.setAttribute('r',r.toFixed(2));});}
+  if(selected){const r=(Math.max(selected.r,2)+3)/k;[selRing,pulse].forEach(e=>{e.style.display='';e.setAttribute('cx',f1(selected.px));e.setAttribute('cy',f1(selected.py));e.setAttribute('r',r.toFixed(2));});}
   else selRing.style.display=pulse.style.display='none';
 }
 function view(){vp.setAttribute('transform','translate('+tx.toFixed(2)+','+ty.toFixed(2)+') scale('+k.toFixed(4)+')');size();}
@@ -297,7 +344,7 @@ $('#zin').onclick=()=>zoomAt(W/2,H/2,k*1.6);$('#zout').onclick=()=>zoomAt(W/2,H/
 /* pointer: drag to pan, hover for tooltip, click to open a profile */
 let drag=null,moved=false;const ptrs=new Map();let pinch=null;
 function nearest(e){const p=svgPt(e),x=(p.x-tx)/k,y=(p.y-ty)/k;let best=null,bd=1e9;
-  for(const c of CITIES){if(!c.shown)continue;const dx=c.px-x,dy=c.py-y,d=Math.sqrt(dx*dx+dy*dy)*k;const reach=Math.max(c.r,5)+2;if(d<=reach){const score=d-reach+c.r*0.6;if(score<bd){bd=score;best=c;}}}
+  for(const c of CITIES){if(!c.shown||!(c.r>0))continue;const dx=c.px-x,dy=c.py-y,d=Math.sqrt(dx*dx+dy*dy)*k;const reach=Math.max(c.r,5)+2;if(d<=reach){const score=d-reach+c.r*0.6;if(score<bd){bd=score;best=c;}}}
   return best;}
 svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,e);moved=false;
   if(ptrs.size===2){const a=[...ptrs.values()];pinch={d:Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY),k:k};drag=null;}
@@ -320,30 +367,73 @@ const tip=$('#tip');
 function showTip(e,html){tip.innerHTML=html;tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-12;if(y+h>innerHeight-8)y=e.clientY-h-12;tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px';}
 function hideTip(){tip.hidden=true;}
 function cityTip(c){let s='<b>'+esc(c.n)+'</b> · '+esc(META.countries[c.k])+'<br>';
+  const ppl=v=>(v>=0?'+':'−')+fmtPop(Math.abs(v));
+  if(mode==='people'){const on=chk.people;
+    if(on.a)s+=(c.dA==null?'No data':esc(ppl(c.dA))+' people, 2000 to 2025')+'<br>';
+    if(on.b)s+=(c.dB==null?'Not in the UN list':esc(ppl(c.dB))+' projected to 2050')+'<br>';
+    if(on.a&&on.b&&c.dA!=null&&c.dB!=null)s+='Total '+esc(ppl(c.dA+c.dB))+'<br>';
+    return s+esc(fmtPop(c.pop))+' people in 2025';}
+  if(mode==='form'){const on=chk.form;
+    if(on.b)s+=(c.dBu==null?'No data':'+'+c.dBu.toFixed(1)+' km² built, 2000 to 2025')+'<br>';
+    if(on.g)s+=(c.gloss==null?'No data':'Greenness '+sgn(-c.gloss,3))+'<br>';
+    return s+esc(fmtPop(c.pop))+' people';}
   if(layer.country){const v=layer.cval(c.k);s+=(v==null?'No data':esc(layer.ctip(v))+' (country)');}
   else{const v=layer.val(c);s+=(v==null?esc(layer.none||'No data'):esc(layer.tip(v,c)));}
   return s+'<br>'+esc(fmtPop(c.pop))+' people';}
 document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(t&&!svg.contains(t))showTip(e,t.dataset.tip);else if(!svg.contains(e.target))hideTip();});
 
 /* layer rail and legend */
-(function(){const box=$('#layers');let html='',g='';
-  LAYERS.forEach(l=>{if(l.g!==g){if(g)html+='</div>';g=l.g;html+='<div class="group"><h2>'+esc(g)+'</h2>';}
-    html+='<label class="lyr" data-l="'+l.id+'"><input type="radio" name="layer" value="'+l.id+'"'+(l===layer?' checked':'')+'><span>'+esc(l.label)+'</span></label>';});
-  box.innerHTML=html+'</div>';
-  box.addEventListener('change',e=>{layer=LAYERS.find(l=>l.id===e.target.value);marks();paint();if(selected)profile(selected);});
-  marks();})();
-function marks(){document.querySelectorAll('.lyr').forEach(x=>x.classList.toggle('on',x.dataset.l===layer.id));}
+(function(){const box=$('#layers');let html='';
+  RAIL.forEach(g=>{html+='<div class="group"><h2>'+esc(g.g)+'</h2>';
+    if(g.items)g.items.forEach(id=>{const l=LAYERS.find(x=>x.id===id);html+='<label class="lyr" data-l="'+l.id+'"><input type="radio" name="layer" value="'+l.id+'"'+(l===layer?' checked':'')+'><span>'+esc(l.label)+'</span></label>';});
+    else{html+='<p class="hint">Shown by size. Choose one or both.</p>';g.checks.forEach(ck=>{html+='<label class="lyr" data-m="'+g.mode+'" data-c="'+ck[0]+'"><input type="checkbox" data-m="'+g.mode+'" value="'+ck[0]+'"><span>'+esc(ck[1])+'</span></label>';});}
+    html+='</div>';});
+  box.innerHTML=html;
+  box.addEventListener('change',e=>{const t=e.target;
+    if(t.type==='radio'){mode='layer';layer=LAYERS.find(l=>l.id===t.value);Object.keys(chk).forEach(m=>Object.keys(chk[m]).forEach(x=>chk[m][x]=false));}
+    else{const m=t.dataset.m;chk[m][t.value]=t.checked;
+      if(Object.values(chk[m]).some(Boolean)){mode=m;Object.keys(chk).forEach(o=>{if(o!==m)Object.keys(chk[o]).forEach(x=>chk[o][x]=false);});}
+      else mode='layer';}
+    sync();paint();if(selected)profile(selected);});
+  sync();})();
+function sync(){
+  document.querySelectorAll('#layers input[type=radio]').forEach(r=>{r.checked=mode==='layer'&&r.value===layer.id;});
+  document.querySelectorAll('#layers input[type=checkbox]').forEach(b=>{b.checked=chk[b.dataset.m][b.value];});
+  document.querySelectorAll('.lyr').forEach(x=>x.classList.toggle('on',x.dataset.l?(mode==='layer'&&x.dataset.l===layer.id):(mode===x.dataset.m&&chk[x.dataset.m][x.dataset.c])));
+}
+function marks(){sync();}
 function legend(){
-  const vis=CITIES.filter(c=>c.shown);let h='<h2>'+esc(layer.label)+'</h2><p>'+esc(layer.note)+'</p><div class="leg">';
-  const cols=layer.colors||BLUES;
-  if(layer.country){layer.cl.forEach((t,i)=>{const n=SEA.filter(a=>{const v=layer.cval(a);return v!=null&&cls(v,layer.br)===i;}).length;h+='<div class="row"><i class="sw sq" style="background:'+cols[i]+'"></i><span>'+esc(t)+'</span><span class="n">'+n+'</span></div>';});
-    h+='</div><p style="margin-top:8px">Countries are coloured. Black points are urban centres.</p>';}
-  else{const cnt=x=>vis.filter(c=>c.kind===x).length;
-    layer.cl.forEach((t,i)=>{h+='<div class="row"><i class="sw" style="background:'+cols[i]+(layer.cat?';border-color:'+cols[i]:(layer.edges?';border-color:'+layer.edges[i]:''))+'"></i><span>'+esc(t)+'</span><span class="n">'+cnt('c'+i)+'</span></div>';});
-    if(layer.hollow)h+='<div class="row"><i class="sw hollow"></i><span>'+esc(layer.hollow)+'</span><span class="n">'+cnt('hollow')+'</span></div>';
-    if(layer.none)h+='<div class="row"><i class="sw none"></i><span>'+esc(layer.none)+'</span><span class="n">'+cnt('none')+'</span></div>';
-    h+='</div>';}
-  h+='<div class="sizes">'+[[1000,'1 M'],[10000,'10 M'],[40000,'40 M']].map(s=>{const d=2*(1.5+24*Math.sqrt(s[0]/40545));return'<div><i style="width:'+d.toFixed(0)+'px;height:'+d.toFixed(0)+'px"></i>'+s[1]+'</div>';}).join('')+'</div><p style="margin-top:6px">Circle size shows population in 2025, at the starting zoom.</p>';
+  const vis=CITIES.filter(c=>c.shown);let h='';
+  const row=(sw,t,n)=>'<div class="row">'+sw+'<span>'+esc(t)+'</span><span class="n">'+(n==null?'':n)+'</span></div>';
+  const sizes=(arr,note)=>'<div class="sizes">'+arr.map(a=>'<div><i style="width:'+(2*a[0]).toFixed(0)+'px;height:'+(2*a[0]).toFixed(0)+'px'+(a[2]||'')+'"></i>'+a[1]+'</div>').join('')+'</div><p style="margin-top:6px">'+note+'</p>';
+  if(mode==='people'){const on=chk.people;
+    h='<h2>Population change</h2><p>People added inside each urban centre. The first period comes from the GHS database and the projection from the UN.</p><div class="leg">';
+    if(on.a){h+=row('<i class="sw pop"></i>','People added, 2000 to 2025',vis.filter(c=>c.dA>0).length)+row('<i class="sw hollow"></i>','Fewer people than in 2000',vis.filter(c=>c.dA!=null&&c.dA<=0).length);}
+    if(on.b){const val=c=>on.a?((c.dA!=null&&c.dB!=null)?c.dA+c.dB:null):c.dB;
+      h+=row('<i class="sw rg"></i>',on.a?'Total with the projection to 2050':'People added, 2025 to 2050',vis.filter(c=>{const v=val(c);return v!=null&&v>=0;}).length)+row('<i class="sw rgneg"></i>',on.a?'Total below zero':'Projected decline',vis.filter(c=>{const v=val(c);return v!=null&&v<0;}).length);}
+    h+='</div>'+(on.a&&on.b?'<p style="margin-top:8px">The ring is larger than the blue circle where growth is projected to 2050. It is smaller where decline is projected.</p>':'');
+    h+=sizes([[RP(1000),'1 M'],[RP(5000),'5 M'],[RP(10000),'10 M']],'Circle area shows the number of people, at the starting zoom.');}
+  else if(mode==='form'){const on=chk.form;
+    h='<h2>Urban form</h2><p>Change inside each urban centre between 2000 and 2025.</p><div class="leg">';
+    if(on.b)h+=row('<i class="sw built"></i>','Built-up surface added',vis.filter(c=>c.dBu!=null).length);
+    if(on.g)h+=row('<i class="sw gloss"></i>','Greenness lost',vis.filter(c=>c.gloss!=null&&c.gloss>0).length)+row('<i class="sw ggain"></i>','Greenness gained or equal',vis.filter(c=>c.gloss!=null&&c.gloss<=0).length);
+    h+='</div>';
+    if(on.b)h+=sizes([[RB(10),'10 km²'],[RB(50),'50 km²'],[RB(150),'150 km²']],'Black circle area shows built-up surface added.');
+    if(on.g)h+=sizes([[RG(0.02),'0.02',';border-color:#00a82d;border-width:2px'],[RG(0.08),'0.08',';border-color:#00a82d;border-width:2px'],[RG(0.2),'0.2',';border-color:#00a82d;border-width:2px']],'Green circle area shows the change in the greenness index.');
+    if(on.b&&on.g)h+='<p>The two measures use different units, so their sizes are not comparable with each other.</p>';}
+  else if(layer.size){
+    h='<h2>'+esc(layer.label)+'</h2><p>'+esc(layer.note)+'</p><div class="leg">'+row('<i class="sw" style="background:rgba(0,0,255,.6)"></i>','City with a score',vis.filter(c=>c.kind==='sz').length)+'</div><p style="margin-top:8px">Cities without a score are hidden in this layer.</p>';
+    h+=sizes([[24*Math.sqrt(0.4),'0.4'],[24*Math.sqrt(0.6),'0.6'],[24*Math.sqrt(0.8),'0.8']],'Circle area shows the composite risk score, from 0 to 1.');}
+  else{h='<h2>'+esc(layer.label)+'</h2><p>'+esc(layer.note)+'</p><div class="leg">';
+    const cols=layer.colors||BLUES;
+    if(layer.country){SEA.filter(a=>layer.cval(a)!=null).sort((x,y)=>layer.cval(y)-layer.cval(x)).forEach(a=>{h+=row('<i class="sw sq" style="background:'+cfill(layer,a)+'"></i>',META.countries[a],fmt(layer.cval(a)));});
+      h+='</div><p style="margin-top:8px">Countries are coloured from light to dark orange by their value. Black points are urban centres.</p>';}
+    else{const cnt=x=>vis.filter(c=>c.kind===x).length;
+      layer.cl.forEach((t,i)=>{h+=row('<i class="sw" style="background:'+cols[i]+(layer.cat?';border-color:'+cols[i]:(layer.edges?';border-color:'+layer.edges[i]:''))+'"></i>',t,cnt('c'+i));});
+      if(layer.hollow)h+=row('<i class="sw hollow"></i>',layer.hollow,cnt('hollow'));
+      if(layer.none)h+=row('<i class="sw none"></i>',layer.none,cnt('none'));
+      h+='</div>';}
+    h+=sizes([[1.5+24*Math.sqrt(1000/40545),'1 M'],[1.5+24*Math.sqrt(10000/40545),'10 M'],[1.5+24*Math.sqrt(40000/40545),'40 M']],'Circle size shows population in 2025, at the starting zoom.');}
   $('#legend').innerHTML=h;
   $('#sub').textContent=vis.length.toLocaleString('en-US')+' of '+CITIES.length+' urban centres in '+SEA.length+' countries';
 }
@@ -412,6 +502,7 @@ function profile(c){
 /* optional deep link, for example #layer=ddays&city=5472 */
 const hp=new URLSearchParams(location.hash.slice(1));
 if(hp.get('layer')){const l=LAYERS.find(x=>x.id===hp.get('layer'));if(l){layer=l;const r=document.querySelector('input[name=layer][value="'+l.id+'"]');if(r)r.checked=true;marks();}}
+['people','form'].forEach(m=>{if(hp.get(m)){hp.get(m).split(',').forEach(x=>{if(x in chk[m])chk[m][x]=true;});if(Object.values(chk[m]).some(Boolean))mode=m;}});sync();
 if(hp.get('filter')){hp.get('filter').split(',').forEach(f=>{if(f==='big'||f==='af')flt[f]=true;});segs();}
 paint();view();
 if(hp.get('city')){const c=CITIES.find(x=>String(x.i)===hp.get('city'));if(c)select(c,hp.get('zoom')==='1');}
