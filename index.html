@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* One-screen atlas. Top bar, then layer rail | map | city profile.
-   White ground, Helvetica, grey land, blue for data, one green accent. Single light theme on purpose, for map legibility. */
+   White ground, Helvetica, grey land, black for data, one green accent. Single light theme on purpose, for map legibility. */
 :root{
   color-scheme:light;
   --bg:#ffffff; --ink:#1a1a1a; --muted:#888888; --line:#dddddd; --soft:#f2f2f2;
@@ -56,8 +56,8 @@ aside.profile{border-left:1px solid var(--line);padding:14px 16px 28px}
 .sw.sq{border-radius:0;width:14px;height:10px;border:0}
 .sw.hollow{background:#fff;border:1.5px solid #777}
 .sw.none{background:#b8b8b8;width:6px;height:6px;border:0}
-.sw.pop{background:rgba(0,0,255,.45)}
-.sw.built{background:rgba(26,26,26,.4);border-color:transparent}
+.sw.pop{background:rgba(26,26,26,.4);border-color:#1a1a1a}
+.sw.built{background:rgba(26,26,26,.4);border-color:#1a1a1a}
 .sw.rg{background:#fff;border:1.6px solid #1a1a1a}
 .sw.rgneg{background:#fff;border:1.4px dashed #777}
 .sw.gloss{background:#fff;border:2px solid #00a82d}
@@ -82,11 +82,11 @@ a{color:var(--ink)}
 .city.hollow{fill:#fff;stroke:#777;stroke-width:1.2}
 .city.none{fill:#b8b8b8;stroke:none}
 .city.dot{fill:#1a1a1a;fill-opacity:.4;stroke:none}
-.city.m-pop{fill:#0000ff;fill-opacity:.45;stroke:#0000ff;stroke-width:.8}
-.city.m-built{fill:#1a1a1a;fill-opacity:.4;stroke:none}
-.city.m-risk{fill:#1a1a1a;fill-opacity:.4;stroke:none}
-.city.m-heat{fill:#1a1a1a;fill-opacity:.4;stroke:none}
-.ring{fill:none;stroke:#1a1a1a;stroke-opacity:.6;stroke-width:1.4;vector-effect:non-scaling-stroke;pointer-events:none}
+.city.m-pop{fill:#1a1a1a;fill-opacity:.4;stroke:#1a1a1a;stroke-width:.8}
+.city.m-built{fill:#1a1a1a;fill-opacity:.4;stroke:#1a1a1a;stroke-width:.8}
+.city.m-risk{fill:#1a1a1a;fill-opacity:.4;stroke:#1a1a1a;stroke-width:.8}
+.city.m-heat{fill:#1a1a1a;fill-opacity:.4;stroke:#1a1a1a;stroke-width:.8}
+.ring{fill:none;stroke:#1a1a1a;stroke-opacity:.85;stroke-width:1.4;vector-effect:non-scaling-stroke;pointer-events:none}
 .ring.neg{stroke:#777;stroke-dasharray:3 2}
 .ring.sm{stroke-width:.7;stroke-opacity:.55}
 .ring.g-loss{stroke:#00a82d;stroke-width:1.8}
@@ -423,7 +423,7 @@ function legend(){
     if(on.a){h+=row('<i class="sw pop"></i>','People added, 2000 to 2025',vis.filter(c=>c.dA>0).length)+row('<i class="sw hollow"></i>','Fewer people than in 2000',vis.filter(c=>c.dA!=null&&c.dA<=0).length);}
     if(on.b){const val=c=>on.a?((c.dA!=null&&c.dB!=null)?c.dA+c.dB:null):c.dB;
       h+=row('<i class="sw rg"></i>',on.a?'Total with the projection to 2050':'People added, 2025 to 2050',vis.filter(c=>{const v=val(c);return v!=null&&v>=0;}).length)+row('<i class="sw rgneg"></i>',on.a?'Total below zero':'Projected decline',vis.filter(c=>{const v=val(c);return v!=null&&v<0;}).length);}
-    h+='</div>'+(on.a&&on.b?'<p style="margin-top:8px">The ring is larger than the blue circle where growth is projected to 2050. It is smaller where decline is projected.</p>':'');
+    h+='</div>'+(on.a&&on.b?'<p style="margin-top:8px">The ring is larger than the filled circle where growth is projected to 2050. It is smaller where decline is projected.</p>':'');
     h+=sizes([[RP(1000),'1 M'],[RP(5000),'5 M'],[RP(10000),'10 M']],'Circle area shows the number of people, at the starting zoom.');}
   else if(mode==='form'){const on=chk.form;
     h='<h2>Urban form</h2><p>Change inside each urban centre between 2000 and 2025.</p><div class="leg">';
@@ -434,15 +434,15 @@ function legend(){
     if(on.g)h+=sizes([[RG(0.02),'0.02',';border-color:#00a82d;border-width:2px'],[RG(0.08),'0.08',';border-color:#00a82d;border-width:2px'],[RG(0.2),'0.2',';border-color:#00a82d;border-width:2px']],'Green circle area shows the change in the greenness index.');
     if(on.b&&on.g)h+='<p>The two measures use different units, so their sizes are not comparable with each other.</p>';}
   else if(layer.size){
-    h='<h2>'+esc(layer.label)+'</h2><p>'+esc(layer.note)+'</p><div class="leg">'+row('<i class="sw" style="background:rgba(26,26,26,.4);border-color:transparent"></i>','City with a score',vis.filter(c=>c.kind==='sz').length)+'</div><p style="margin-top:8px">Cities without a score are hidden in this layer.</p>';
-    h+=sizes([[RK(0.4),'0.4'],[RK(0.6),'0.6'],[RK(0.75),'0.75']].map(x=>x.concat(';background:rgba(26,26,26,.4);border-color:transparent')),'Circle size grows with the composite risk score. Sizes are stretched so that the differences between cities can be seen. The highest score in the study is 0.85.');}
+    h='<h2>'+esc(layer.label)+'</h2><p>'+esc(layer.note)+'</p><div class="leg">'+row('<i class="sw" style="background:rgba(26,26,26,.4);border-color:#1a1a1a"></i>','City with a score',vis.filter(c=>c.kind==='sz').length)+'</div><p style="margin-top:8px">Cities without a score are hidden in this layer.</p>';
+    h+=sizes([[RK(0.4),'0.4'],[RK(0.6),'0.6'],[RK(0.75),'0.75']].map(x=>x.concat(';background:rgba(26,26,26,.4);border-color:#1a1a1a')),'Circle size grows with the composite risk score. Sizes are stretched so that the differences between cities can be seen. The highest score in the study is 0.85.');}
   else{h='<h2>'+esc(layer.label)+'</h2><p>'+esc(layer.note)+'</p><div class="leg">';
     const cols=layer.colors||BLUES;
     if(layer.country){SEA.filter(a=>layer.cval(a)!=null).sort((x,y)=>layer.cval(y)-layer.cval(x)).forEach(a=>{h+=row('<i class="sw sq" style="background:'+cfill(layer,a)+'"></i>',META.countries[a],fmt(layer.cval(a)));});
       h+='</div><p style="margin-top:8px">Countries are coloured from light to dark orange by their value. Black points are urban centres.</p>';}
     else if(layer.grad){const cnt=x=>vis.filter(c=>c.kind===x).length;
       layer.cl.forEach((t,i)=>{const hol=layer.neg&&i===0;h+=row(hol?'<i class="sw hollow" style="width:5px;height:5px"></i>':'<i></i>',t,cnt('g'+i));});
-      h+='</div>'+sizes(layer.ex.map(x=>[layer.rad(x[0]),x[1],';background:rgba(26,26,26,.4);border-color:transparent']),esc(layer.sizeNote));}
+      h+='</div>'+sizes(layer.ex.map(x=>[layer.rad(x[0]),x[1],';background:rgba(26,26,26,.4);border-color:#1a1a1a']),esc(layer.sizeNote));}
     else{const cnt=x=>vis.filter(c=>c.kind===x).length;
       layer.cl.forEach((t,i)=>{h+=row('<i class="sw" style="background:'+cols[i]+(layer.cat?';border-color:'+cols[i]:(layer.edges?';border-color:'+layer.edges[i]:''))+'"></i>',t,cnt('c'+i));});
       if(layer.hollow)h+=row('<i class="sw hollow"></i>',layer.hollow,cnt('hollow'));
