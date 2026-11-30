@@ -164,6 +164,8 @@ a{color:var(--ink)}
             <li>Projections to 2050 come from the UN World Urbanization Prospects 2025. Cities were matched to urban centres by distance, and 822 of 844 have a match.</li>
             <li>Risk scores come from Jayaratne Kariyawasam, Lizana and Khosla (2026) and cover only cities above one million people.</li>
             <li>Country values come from the Lancet Countdown 2026 and are the same for every city in a country.</li>
+            <li>Outdoor workers are WHO and ILO estimates of people aged 15 or more whose occupation exposes them to the sun. The surveys behind them are sparse in parts of the region, and Laos has no value.</li>
+            <li>The atlas does not show heat at street scale. People who work on the street are not represented, because work hours lost count formal employment only and assume that services take place in the shade.</li>
             <li>Climate classes follow Beck et al. (2018), as used in the GHS database.</li>
           </ul>
         </details>
@@ -499,7 +501,7 @@ function profile(c){
   if(c.o)h+='<section><h3>Heat risk score</h3><p class="cap">Each bar runs from 0, the lowest value among the 205 cities of the study, to 1, the highest.</p>'+riskBars(c.o)+'<table style="margin-top:6px">'+row('Composite risk',c.o[3].toFixed(2))+row('Rank among '+wd.oxfordN+' large cities',c.o[4])+'</table></section>';
   else h+='<section><h3>Heat risk score</h3><p class="cap">No score. The study covers only cities above one million people.</p></section>';
   const crow=(a,b,w)=>'<tr><td>'+a+'</td><td>'+b+'</td><td>'+w+'</td></tr>';
-  h+='<section><h3>Country context</h3><p class="cap">National values, average of 2016 to 2025.</p><table class="ctx"><thead><tr><th></th><th>'+esc(META.countries[c.k])+'</th><th>World</th></tr></thead><tbody>'+crow('Hours per year of extreme heat stress risk',fmt(lc.ext),fmt(wd.ext))+crow('Hours per year of at least moderate risk',fmt(lc.any),fmt(wd.any))+crow('Work hours lost per worker',fmt(lc.whl),fmt(wd.whl))+crow('Outdoor workers, 2025',lc.out==null?'no data':lc.out.toFixed(1)+'%',wd.out+'%')+'</tbody></table></section>';
+  h+='<section><h3>Country context</h3><p class="cap">National values, average of 2016 to 2025.</p><table class="ctx"><thead><tr><th></th><th>'+esc(META.countries[c.k])+'</th><th>World</th></tr></thead><tbody>'+crow('Hours per year of extreme heat stress risk',fmt(lc.ext),fmt(wd.ext))+crow('Hours per year of at least moderate risk',fmt(lc.any),fmt(wd.any))+crow('Work hours lost per worker',fmt(lc.whl),fmt(wd.whl))+crow('Outdoor workers, 2025',lc.out==null?'no data':lc.out.toFixed(1)+'%',wd.out+'%')+crow('Hours lost in heavy work, sun and shade',lc.sun==null?'no data':fmt(lc.sun)+' and '+fmt(lc.shade),'—')+crow('Outdoor workers, number',lc.outn==null?'no data':lc.outn.toFixed(2)+' million','—')+'</tbody></table><p class="cap" style="margin:8px 0 0">Walking risk counts daylight hours only. From moderate risk, brisk walking calls for extra breaks and active cooling. At extreme risk it should be avoided. Work hours count formal employment only. Heavy work means labour such as shovelling.</p></section>';
   h+='<p class="src">Mari Rivero et al. 2024, GHS Urban Centre Database R2024A. United Nations 2025, World Urbanization Prospects. Jayaratne Kariyawasam, Lizana, and Khosla 2026. Romanello et al. 2026, Lancet Countdown.</p>';
   const p=$('#profile');p.innerHTML=h;p.scrollTop=0;$('#px').onclick=closeProfile;
 }
