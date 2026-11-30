@@ -18,7 +18,7 @@ The page works when the file is opened directly, and also from any static server
 ## Methods and caveats
 
 - **Units.** Each point is an urban centre of the GHS Urban Centre Database R2024A. An urban centre is a continuous built-up area, so it can be much larger than the city government area. Jakarta has 40.5 million people in this database.
-- **Strong heat stress.** It means a day with a maximum UTCI above 32 °C. The values are decade averages derived from ERA5-HEAT, as published in the GHS database. The 2020s decade is not complete in the source.
+- **Strong heat stress.** It means a day with a maximum UTCI above 32 °C. The two heat layers run from blue, for fewer days, to orange, for more days. The values are decade averages derived from ERA5-HEAT, as published in the GHS database. The 2020s decade is not complete in the source.
 - **Climate class.** It is the Köppen-Geiger class that covers most of the urban centre, after Beck et al. (2018). The database gives a number and the class name was decoded with the legend of that paper.
 - **Coordinates.** The database gives centroids in Mollweide metres. They were converted to degrees for this atlas.
 - **Projections to 2050.** They come from the UN World Urbanization Prospects 2025. UN cities were matched to urban centres by distance between centroids inside the same country. 822 of 844 have a match, and the pairs were not checked one by one.

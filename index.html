@@ -170,6 +170,7 @@ a{color:var(--ink)}
 const META=window.ATLAS_META, CITIES=window.ATLAS_CITIES, LAND=window.ATLAS_LAND;
 const SEA=Object.keys(META.countries);
 const BLUES=['#cfd3ff','#9aa2ff','#636eff','#0000ff'];
+const HEAT=['#0000ff','#9aa2ff','#ffd6c2','#ff9f73','#f64815'],HEATE=['#0000ff','#0000ff','#f64815','#f64815','#f64815'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>n==null?'no data':Math.round(n).toLocaleString('en-US');
@@ -196,8 +197,8 @@ function rankBy(key){const s=CITIES.filter(c=>c[key]!=null).slice().sort((a,b)=>
 /* layers */
 const L=META.lancet;
 const LAYERS=[
- {id:'days',g:'Heat',label:'Days per year with strong heat stress, 2020s',note:'Days with a daily maximum UTCI above 32 °C. Average of the decade.',val:c=>c.D[5],br:[250,300,330],cl:['Under 250 days','250 to 299','300 to 329','330 or more'],tip:v=>v+' days a year'},
- {id:'ddays',g:'Heat',label:'Change in those days since the 1970s',note:'Difference between the 2020s and the 1970s averages.',val:c=>c.dDays,br:[10,20,30],hollow:'No change or fewer days',cl:['1 to 9 more days','10 to 19 more','20 to 29 more','30 or more'],tip:v=>sgn(v)+' days since the 1970s'},
+ {id:'days',g:'Heat',label:'Days per year with strong heat stress, 2020s',note:'Days with a daily maximum UTCI above 32 °C. Average of the decade. Blue for fewer days, orange for more.',val:c=>c.D[5],br:[200,250,300,330],cl:['Under 200 days','200 to 249','250 to 299','300 to 329','330 or more'],colors:HEAT,edges:HEATE,tip:v=>v+' days a year'},
+ {id:'ddays',g:'Heat',label:'Change in those days since the 1970s',note:'Difference between the 2020s and the 1970s averages. Blue for fewer days, orange for more.',val:c=>c.dDays,br:[0,10,20,30],cl:['Fewer days','0 to 9 more days','10 to 19 more','20 to 29 more','30 or more'],colors:['#636eff','#ffe6da','#ffc2a3','#ff9466','#f64815'],edges:['#0000ff','#f64815','#f64815','#f64815','#f64815'],tip:v=>sgn(v)+' days since the 1970s'},
  {id:'clim',g:'Climate',cat:true,label:'Köppen-Geiger climate class',note:'Class that covers most of each urban centre. Singapore is Af.',val:c=>{const v=({Af:0,Am:1,Aw:2,Cwa:3})[c.K];return v===undefined?null:v;},br:[1,2,3],cl:['Af, tropical rainforest','Am, tropical monsoon','Aw, tropical savanna','Cwa, subtropical, dry winter'],colors:['#0000ff','#00b894','#f64815','#b05ad6'],none:'Other classes',tip:(v,c)=>'Climate '+(c.K||'not classified')},
  {id:'grow',g:'People',label:'Population change, 2000 to 2025',note:'Population inside the urban centre, from the GHS database.',val:c=>c.grow,br:[25,50,100],hollow:'Decline or no change',cl:['Up to 24%','25 to 49%','50 to 99%','100% or more'],tip:v=>sgn(v)+'% since 2000'},
  {id:'un',g:'People',label:'Projected population change, 2025 to 2050',note:'UN World Urbanization Prospects 2025.',val:c=>c.un,br:[10,25,50],hollow:'Decline or no change',none:'Not in the UN list',cl:['Up to 9%','10 to 24%','25 to 49%','50% or more'],tip:v=>sgn(v)+'% to 2050'},
@@ -213,7 +214,7 @@ function style(layer,c){
   const v=layer.val(c);
   if(v==null)return{k:'none'};
   if(layer.hollow&&v<=0)return{k:'hollow'};
-  const i=cls(v,layer.br);return{k:'c'+i,fill:(layer.colors||BLUES)[i]};
+  const i=cls(v,layer.br);return{k:'c'+i,fill:(layer.colors||BLUES)[i],edge:layer.edges?layer.edges[i]:null};
 }
 
 /* Equal Earth projection, central meridian 118°E */
@@ -265,7 +266,7 @@ function paint(){
     if(s.k==='none'){e.setAttribute('class','city none');e.style.fill='';}
     else if(s.k==='hollow'){e.setAttribute('class','city hollow');e.style.fill='';}
     else if(s.k==='dot'){e.setAttribute('class','city dot');e.style.fill='';}
-    else{e.setAttribute('class','city');e.style.fill=s.fill;e.style.stroke=layer.cat?'#fff':'';e.style.strokeWidth=layer.cat?'1':'';}
+    else{e.setAttribute('class','city');e.style.fill=s.fill;e.style.stroke=layer.cat?'#fff':(s.edge||'');e.style.strokeWidth=layer.cat?'1':'';}
   });
   size();legend();
 }
@@ -338,7 +339,7 @@ function legend(){
   if(layer.country){layer.cl.forEach((t,i)=>{const n=SEA.filter(a=>{const v=layer.cval(a);return v!=null&&cls(v,layer.br)===i;}).length;h+='<div class="row"><i class="sw sq" style="background:'+cols[i]+'"></i><span>'+esc(t)+'</span><span class="n">'+n+'</span></div>';});
     h+='</div><p style="margin-top:8px">Countries are coloured. Black points are urban centres.</p>';}
   else{const cnt=x=>vis.filter(c=>c.kind===x).length;
-    layer.cl.forEach((t,i)=>{h+='<div class="row"><i class="sw" style="background:'+cols[i]+(layer.cat?';border-color:'+cols[i]:'')+'"></i><span>'+esc(t)+'</span><span class="n">'+cnt('c'+i)+'</span></div>';});
+    layer.cl.forEach((t,i)=>{h+='<div class="row"><i class="sw" style="background:'+cols[i]+(layer.cat?';border-color:'+cols[i]:(layer.edges?';border-color:'+layer.edges[i]:''))+'"></i><span>'+esc(t)+'</span><span class="n">'+cnt('c'+i)+'</span></div>';});
     if(layer.hollow)h+='<div class="row"><i class="sw hollow"></i><span>'+esc(layer.hollow)+'</span><span class="n">'+cnt('hollow')+'</span></div>';
     if(layer.none)h+='<div class="row"><i class="sw none"></i><span>'+esc(layer.none)+'</span><span class="n">'+cnt('none')+'</span></div>';
     h+='</div>';}
@@ -362,7 +363,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected)closeProfi
 function barsDays(c){const w=340,h=132,l=4,b=18,t=16,n=6,bw=30,gap=(w-l-10-n*bw)/(n-1),y=v=>t+(h-t-b)*(1-v/365);
   let s='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Days per year with strong heat stress by decade"><line class="ax" x1="'+l+'" x2="'+(w-6)+'" y1="'+y(365)+'" y2="'+y(365)+'" stroke-dasharray="2 3"/><text x="'+(w/2)+'" y="'+(y(365)-4)+'" text-anchor="middle">365 days</text><line class="ax" x1="'+l+'" x2="'+(w-6)+'" y1="'+(h-b)+'" y2="'+(h-b)+'"/>';
   c.D.forEach((v,i)=>{const x=l+i*(bw+gap),yy=y(v),hh=h-b-yy;
-    s+='<rect x="'+x.toFixed(1)+'" y="'+yy.toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,hh).toFixed(1)+'" rx="2" fill="#0000ff"/>';
+    const ci=cls(v,LAYERS[0].br);s+='<rect x="'+x.toFixed(1)+'" y="'+yy.toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,hh).toFixed(1)+'" rx="2" fill="'+HEAT[ci]+'" stroke="'+HEATE[ci]+'" stroke-width=".7"/>';
     if(i===0||i===5)s+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(yy-4).toFixed(1)+'" text-anchor="middle" style="font-weight:400">'+v+'</text>';
     s+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(h-4)+'" text-anchor="middle">'+META.yearsDays[i]+'s</text>';
     s+='<rect class="hit" x="'+(x-gap/2).toFixed(1)+'" y="'+t+'" width="'+(bw+gap).toFixed(1)+'" height="'+(h-t-b)+'" data-tip="'+esc(META.yearsDays[i]+'s · '+v+' days a year')+'"/>';});
