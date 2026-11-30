@@ -85,6 +85,7 @@ a{color:var(--ink)}
 .city.m-pop{fill:#0000ff;fill-opacity:.45;stroke:#0000ff;stroke-width:.8}
 .city.m-built{fill:#1a1a1a;fill-opacity:.85;stroke:#fff;stroke-width:.8}
 .city.m-risk{fill:#0000ff;fill-opacity:.6;stroke:#0000ff;stroke-width:.8}
+.city.m-heat{fill:#1a1a1a;fill-opacity:.86;stroke:#fff;stroke-width:.7}
 .ring{fill:none;stroke:#1a1a1a;stroke-width:1.4;vector-effect:non-scaling-stroke;pointer-events:none}
 .ring.neg{stroke:#777;stroke-dasharray:3 2}
 .ring.sm{stroke-width:.7;stroke-opacity:.55}
@@ -192,7 +193,6 @@ a{color:var(--ink)}
 const META=window.ATLAS_META, CITIES=window.ATLAS_CITIES, LAND=window.ATLAS_LAND;
 const SEA=Object.keys(META.countries);
 const BLUES=['#cfd3ff','#9aa2ff','#636eff','#0000ff'];
-const HEAT=['#0000ff','#9aa2ff','#ffd6c2','#ff9f73','#f64815'],HEATE=['#0000ff','#0000ff','#f64815','#f64815','#f64815'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>n==null?'no data':Math.round(n).toLocaleString('en-US');
@@ -222,10 +222,10 @@ function rankBy(key){const s=CITIES.filter(c=>c[key]!=null).slice().sort((a,b)=>
 /* layers */
 const L=META.lancet;
 const LAYERS=[
- {id:'days',g:'Heat',label:'Days per year with strong heat stress, 2020s',note:'Days with a daily maximum UTCI above 32 °C. Average of the decade. Blue for fewer days, orange for more.',val:c=>c.D[5],br:[200,250,300,330],cl:['Under 200 days','200 to 249','250 to 299','300 to 329','330 or more'],colors:HEAT,edges:HEATE,tip:v=>v+' days a year'},
- {id:'ddays',g:'Heat',label:'Change in those days since the 1970s',note:'Difference between the 2020s and the 1970s averages. Blue for fewer days, orange for more.',val:c=>c.dDays,br:[0,10,20,30],cl:['Fewer days','0 to 9 more days','10 to 19 more','20 to 29 more','30 or more'],colors:['#636eff','#ffe6da','#ffc2a3','#ff9466','#f64815'],edges:['#0000ff','#f64815','#f64815','#f64815','#f64815'],tip:v=>sgn(v)+' days since the 1970s'},
+ {id:'days',g:'Heat',label:'Days per year with strong heat stress, 2020s',grad:true,note:'Days with a daily maximum UTCI above 32 °C. Average of the decade. Larger circles mean more days.',val:c=>c.D[5],br:[200,250,300,330],cl:['Under 200 days','200 to 249','250 to 299','300 to 329','330 or more'],rs:[1.4,2.4,3.4,4.5,5.7],sizeNote:'Circle size shows the number of days, in five steps. It does not show population.',tip:v=>v+' days a year'},
+ {id:'ddays',g:'Heat',label:'Change in those days since the 1970s',grad:true,neg:true,note:'Difference between the 2020s and the 1970s averages. Larger circles mean a larger increase.',val:c=>c.dDays,br:[0,10,20,30],cl:['Fewer days','0 to 9 more days','10 to 19 more','20 to 29 more','30 or more'],rs:[2.2,2.0,3.3,4.6,6.0],sizeNote:'Circle size shows the increase in days, in four steps. Hollow circles are cities with fewer days than in the 1970s.',tip:v=>sgn(v)+' days since the 1970s'},
  {id:'clim',g:'Climate',cat:true,label:'Köppen-Geiger climate class',note:'Class that covers most of each urban centre. Singapore is Af.',val:c=>{const v=({Af:0,Am:1,Aw:2,Cwa:3})[c.K];return v===undefined?null:v;},br:[1,2,3],cl:['Af, tropical rainforest','Am, tropical monsoon','Aw, tropical savanna','Cwa, subtropical, dry winter'],colors:['#0000ff','#00b894','#f64815','#b05ad6'],none:'Other classes',tip:(v,c)=>'Climate '+(c.K||'not classified')},
- {id:'risk',g:'Risk',size:true,label:'Heat risk score, large cities',note:'Composite of hazard, vulnerability and lack of coping capacity. Each component runs from 0, the lowest value among the 205 cities of the study, to 1, the highest. Fifteen cities here have a score.',val:c=>c.o?c.o[3]:null,none:'No score',rad:c=>24*Math.sqrt(c.o[3]),tip:(v,c)=>'Risk '+v.toFixed(2)+', rank '+c.o[4]+' of '+META.world.oxfordN},
+ {id:'risk',g:'Risk',size:true,label:'Heat risk score, large cities',note:'Composite of hazard, vulnerability and lack of coping capacity. Each component runs from 0, the lowest value among the 205 cities of the study, to 1, the highest. Fifteen cities here have a score.',val:c=>c.o?c.o[3]:null,none:'No score',rad:c=>RK(c.o[3]),tip:(v,c)=>'Risk '+v.toFixed(2)+', rank '+c.o[4]+' of '+META.world.oxfordN},
  {id:'cext',g:'Country context',country:true,label:'Hours per year of extreme heat stress risk',note:'Hours per person in which brisk walking carries extreme risk. Average of 2016 to 2025, by country.',cval:k=>L[k]?L[k].ext:null,br:[250,500,750],cl:['Under 250 hours','250 to 499','500 to 749','750 or more'],ctip:v=>fmt(v)+' hours a year'},
  {id:'cwhl',g:'Country context',country:true,label:'Work hours lost to heat per worker',note:'Potential hours lost per worker per year. Average of 2016 to 2025, by country.',cval:k=>L[k]?L[k].whl:null,br:[150,250,350],cl:['Under 150 hours','150 to 249','250 to 349','350 or more'],ctip:v=>fmt(v)+' hours per worker'}
 ];
@@ -235,6 +235,7 @@ const OR=[[255,236,224],[255,170,128],[246,72,21],[168,44,8]],ORT=[0,0.4,0.78,1]
 function ramp(t){t=Math.max(0,Math.min(1,t));let i=0;while(i<ORT.length-2&&t>ORT[i+1])i++;const u=(t-ORT[i])/(ORT[i+1]-ORT[i]),a=OR[i],b=OR[i+1];return'rgb('+a.map((x,j)=>Math.round(x+(b[j]-x)*u)).join(',')+')';}
 function cfill(l,k){const v=l.cval(k);if(v==null)return'';if(!l.dom){const vs=SEA.map(a=>l.cval(a)).filter(x=>x!=null);l.dom=[Math.min.apply(null,vs),Math.max.apply(null,vs)];}return ramp((v-l.dom[0])/((l.dom[1]-l.dom[0])||1));}
 /* size scales for the layers drawn by size */
+const RK=s=>Math.max(3,4+22*(s-0.3)/0.55);
 const RP=v=>Math.max(1.2,30*Math.sqrt(v/25000)),RB=v=>Math.max(1.2,26*Math.sqrt(v/200)),RG=d=>1.5+12*Math.sqrt(d/0.25);
 const RAIL=[{g:'Heat',items:['days','ddays']},{g:'Climate',items:['clim']},
  {g:'People',mode:'people',checks:[['a','Population change, 2000 to 2025'],['b','Projected change, 2025 to 2050']]},
@@ -245,6 +246,7 @@ function style(layer,c){
   const v=layer.val(c);
   if(v==null)return{k:'none'};
   if(layer.size)return{k:'sz'};
+  if(layer.grad){const i=cls(v,layer.br);return{k:'g'+i,r:layer.rs[i],hol:!!layer.neg&&i===0};}
   if(layer.hollow&&v<=0)return{k:'hollow'};
   const i=cls(v,layer.br);return{k:'c'+i,fill:(layer.colors||BLUES)[i],edge:layer.edges?layer.edges[i]:null};
 }
@@ -315,15 +317,19 @@ function paint(){
     if(s.k==='none'){e.setAttribute('class','city none');if(layer.size)e.style.display='none';}
     else if(s.k==='hollow')e.setAttribute('class','city hollow');
     else if(s.k==='dot')e.setAttribute('class','city dot');
+    else if(layer.grad){e.setAttribute('class',s.hol?'city hollow':'city m-heat');c.rG=s.r;}
     else if(s.k==='sz'){e.setAttribute('class','city m-risk');c.lab.textContent=c.n+' '+layer.val(c).toFixed(2);}
     else{e.setAttribute('class','city');e.style.fill=s.fill;e.style.stroke=layer.cat?'#fff':(s.edge||'');e.style.strokeWidth=layer.cat?'1':'';}
   });
+  /* larger circles go below smaller ones */
+  order.map(c=>[radius(c),c]).sort((a,b)=>b[0]-a[0]).forEach(x=>gCity.appendChild(x[1].el));
   size();legend();
 }
 function radius(c){
   if(c.kind==='off')return 0;
   if(c.kind==='size')return c.rMain;
   if(c.kind==='sz')return layer.rad(c);
+  if(c.kind[0]==='g')return c.rG;
   if(c.kind==='none')return layer.size?0:Math.max(1.3,c.r0*0.55);
   if(c.kind==='dot')return Math.max(1.3,c.r0*0.5);
   return c.r0;
@@ -429,17 +435,20 @@ function legend(){
     if(on.b&&on.g)h+='<p>The two measures use different units, so their sizes are not comparable with each other.</p>';}
   else if(layer.size){
     h='<h2>'+esc(layer.label)+'</h2><p>'+esc(layer.note)+'</p><div class="leg">'+row('<i class="sw" style="background:rgba(0,0,255,.6)"></i>','City with a score',vis.filter(c=>c.kind==='sz').length)+'</div><p style="margin-top:8px">Cities without a score are hidden in this layer.</p>';
-    h+=sizes([[24*Math.sqrt(0.4),'0.4'],[24*Math.sqrt(0.6),'0.6'],[24*Math.sqrt(0.8),'0.8']],'Circle area shows the composite risk score. The highest score in the study is 0.85.');}
+    h+=sizes([[RK(0.4),'0.4'],[RK(0.6),'0.6'],[RK(0.8),'0.8']],'Circle size grows with the composite risk score. Sizes are stretched so that the differences between cities can be seen. The highest score in the study is 0.85.');}
   else{h='<h2>'+esc(layer.label)+'</h2><p>'+esc(layer.note)+'</p><div class="leg">';
     const cols=layer.colors||BLUES;
     if(layer.country){SEA.filter(a=>layer.cval(a)!=null).sort((x,y)=>layer.cval(y)-layer.cval(x)).forEach(a=>{h+=row('<i class="sw sq" style="background:'+cfill(layer,a)+'"></i>',META.countries[a],fmt(layer.cval(a)));});
       h+='</div><p style="margin-top:8px">Countries are coloured from light to dark orange by their value. Black points are urban centres.</p>';}
+    else if(layer.grad){const cnt=x=>vis.filter(c=>c.kind===x).length;
+      layer.cl.forEach((t,i)=>{const d=(2*layer.rs[i]).toFixed(1),hol=layer.neg&&i===0;h+=row('<i class="sw'+(hol?' hollow':'')+'" style="width:'+d+'px;height:'+d+'px'+(hol?'':';background:#1a1a1a;border-color:#1a1a1a')+'"></i>',t,cnt('g'+i));});
+      h+='</div><p style="margin-top:8px">'+esc(layer.sizeNote)+'</p>';}
     else{const cnt=x=>vis.filter(c=>c.kind===x).length;
       layer.cl.forEach((t,i)=>{h+=row('<i class="sw" style="background:'+cols[i]+(layer.cat?';border-color:'+cols[i]:(layer.edges?';border-color:'+layer.edges[i]:''))+'"></i>',t,cnt('c'+i));});
       if(layer.hollow)h+=row('<i class="sw hollow"></i>',layer.hollow,cnt('hollow'));
       if(layer.none)h+=row('<i class="sw none"></i>',layer.none,cnt('none'));
       h+='</div>';}
-    h+=sizes([[1.5+24*Math.sqrt(1000/40545),'1 M'],[1.5+24*Math.sqrt(10000/40545),'10 M'],[1.5+24*Math.sqrt(40000/40545),'40 M']],'Circle size shows population in 2025, at the starting zoom.');}
+    if(!layer.grad)h+=sizes([[1.5+24*Math.sqrt(1000/40545),'1 M'],[1.5+24*Math.sqrt(10000/40545),'10 M'],[1.5+24*Math.sqrt(40000/40545),'40 M']],'Circle size shows population in 2025, at the starting zoom.');}
   $('#legend').innerHTML=h;
   $('#sub').textContent=vis.length.toLocaleString('en-US')+' of '+CITIES.length+' urban centres in '+SEA.length+' countries';
 }
